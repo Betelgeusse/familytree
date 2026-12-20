@@ -1,0 +1,29 @@
+{
+  "name": "@familytree/kinship",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Motor genealógico: generaciones, parentescos en español y preguntas de verificación.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

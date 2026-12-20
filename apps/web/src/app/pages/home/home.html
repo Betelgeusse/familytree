@@ -1,0 +1,23 @@
+@if (auth.me(); as me) {
+  <header class="flex items-center justify-between px-6 py-4">
+    <span class="font-semibold">🌳 Family Tree</span>
+    <div class="flex items-center gap-3">
+      @if (me.avatarUrl) {
+        <img [src]="me.avatarUrl" alt="" class="size-8 rounded-full" referrerpolicy="no-referrer" />
+      }
+      <button type="button" (click)="logout()" class="text-sm text-slate-300 hover:text-white">Salir</button>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-2xl px-6 py-16 text-center">
+    <h1 class="text-3xl font-semibold">Hola, {{ me.name }}</h1>
+    <p class="mt-3 text-slate-300">Aquí empezará el árbol de tu familia.</p>
+    <button
+      type="button" disabled
+      class="mt-10 rounded-2xl bg-ember-500/40 px-6 py-3 font-medium text-night-950"
+      title="Próximamente"
+    >
+      Crear el árbol de mi familia
+    </button>
+  </main>
+}

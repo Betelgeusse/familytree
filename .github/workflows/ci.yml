@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: familytree
+          POSTGRES_PASSWORD: familytree
+          POSTGRES_DB: familytree
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U familytree" --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://familytree:familytree@localhost:5432/familytree
+      JWT_SECRET: ci-only-secret-with-at-least-32-characters
+      DEV_LOGIN: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @familytree/kinship build
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm --filter api exec prisma migrate deploy
+      - run: pnpm --filter api test:e2e
+      - run: pnpm build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build de las imágenes de producción
+        run: |
+          docker build -f apps/api/Dockerfile --target prod -t familytree-api .
+          docker build -f apps/web/Dockerfile --target prod -t familytree-web .

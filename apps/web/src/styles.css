@@ -1,0 +1,24 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --color-night-950: #0b0a1f;
+  --color-night-900: #15123a;
+  --color-night-800: #1e1b4b;
+  --color-ember-300: #fcd38d;
+  --color-ember-400: #f9b84a;
+  --color-ember-500: #f59e0b;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  @apply bg-night-950 text-slate-100 antialiased;
+  background-image:
+    radial-gradient(ellipse at 20% 0%, rgb(124 58 237 / 0.25), transparent 55%),
+    radial-gradient(ellipse at 80% 100%, rgb(245 158 11 / 0.15), transparent 50%);
+  background-attachment: fixed;
+}

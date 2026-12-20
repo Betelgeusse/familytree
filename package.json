@@ -1,0 +1,17 @@
+{
+  "name": "familytree",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "docker compose up --build",
+    "dev:down": "docker compose down",
+    "test:docker": "docker compose exec api sh -c 'pnpm --filter @familytree/kinship test && pnpm --filter api test && pnpm --filter api test:e2e' && docker compose exec web pnpm --filter web test",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

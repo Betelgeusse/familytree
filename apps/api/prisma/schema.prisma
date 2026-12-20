@@ -1,0 +1,226 @@
+// Modelo de datos — ver docs/SPEC.md §4.1 y §7.2.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  // Explícito: si no, Prisma lo deduce del tsconfig, que no existe en la etapa de dependencias del Dockerfile.
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MemberRole {
+  owner
+  admin
+  member
+}
+
+enum Sex {
+  F
+  M
+  X
+}
+
+enum RecordStatus {
+  confirmed
+  pending
+  rejected
+}
+
+enum UnionKind {
+  married
+  partners
+  unknown
+}
+
+enum UnionStatus {
+  together
+  separated
+  widowed
+}
+
+enum ChildKind {
+  biological
+  adopted
+  step
+}
+
+enum MemorialSymbol {
+  candle
+  dove
+  flower
+  none
+}
+
+enum RsvpStatus {
+  yes
+  no
+  maybe
+}
+
+enum PurchaseStatus {
+  created
+  completed
+  refunded
+  failed
+}
+
+model User {
+  id          String       @id @default(uuid(7))
+  googleSub   String       @unique @map("google_sub")
+  email       String
+  name        String
+  avatarUrl   String?      @map("avatar_url")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  ownedTrees  Tree[]
+  memberships TreeMember[]
+  purchases   Purchase[]
+
+  @@map("users")
+}
+
+model Tree {
+  id              String         @id @default(uuid(7))
+  ownerUserId     String         @map("owner_user_id")
+  owner           User           @relation(fields: [ownerUserId], references: [id])
+  name            String
+  foundersUnionId String?        @unique @map("founders_union_id")
+  foundersUnion   Union?         @relation("TreeFounders", fields: [foundersUnionId], references: [id])
+  inviteToken     String         @unique @map("invite_token")
+  memorialSymbol  MemorialSymbol @default(candle) @map("memorial_symbol")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  members         TreeMember[]
+  persons         Person[]
+  unions          Union[]        @relation("TreeUnions")
+  events          Event[]
+
+  @@index([ownerUserId])
+  @@map("trees")
+}
+
+/// Vínculo usuario ↔ árbol, y opcionalmente usuario ↔ nodo ("este soy yo").
+model TreeMember {
+  treeId    String     @map("tree_id")
+  tree      Tree       @relation(fields: [treeId], references: [id], onDelete: Cascade)
+  userId    String     @map("user_id")
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      MemberRole @default(member)
+  personId  String?    @map("person_id")
+  person    Person?    @relation(fields: [personId], references: [id], onDelete: SetNull)
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  @@id([treeId, userId])
+  @@unique([treeId, personId])
+  @@map("tree_members")
+}
+
+model Person {
+  id              String       @id @default(uuid(7))
+  treeId          String       @map("tree_id")
+  tree            Tree         @relation(fields: [treeId], references: [id], onDelete: Cascade)
+  givenNames      String       @map("given_names")
+  surname1        String?      @map("surname_1")
+  surname2        String?      @map("surname_2")
+  nickname        String?
+  sex             Sex
+  birthYear       Int?         @map("birth_year")
+  isLiving        Boolean      @default(true) @map("is_living")
+  passedYear      Int?         @map("passed_year")
+  memorialNote    String?      @map("memorial_note")
+  photoUrl        String?      @map("photo_url")
+  status          RecordStatus @default(confirmed)
+  createdByUserId String?      @map("created_by_user_id")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+  unionsAsA       Union[]      @relation("PartnerA")
+  unionsAsB       Union[]      @relation("PartnerB")
+  parentLinks     Child[]
+  members         TreeMember[]
+  rsvps           Rsvp[]
+
+  @@index([treeId])
+  @@map("persons")
+}
+
+/// Una pareja. Los hijos cuelgan de la unión, no de una persona.
+model Union {
+  id         String      @id @default(uuid(7))
+  treeId     String      @map("tree_id")
+  tree       Tree        @relation("TreeUnions", fields: [treeId], references: [id], onDelete: Cascade)
+  partnerAId String      @map("partner_a_id")
+  partnerA   Person      @relation("PartnerA", fields: [partnerAId], references: [id], onDelete: Cascade)
+  partnerBId String?     @map("partner_b_id")
+  partnerB   Person?     @relation("PartnerB", fields: [partnerBId], references: [id], onDelete: SetNull)
+  kind       UnionKind   @default(unknown)
+  status     UnionStatus @default(together)
+  createdAt  DateTime    @default(now()) @map("created_at")
+  children   Child[]
+  foundersOf Tree?       @relation("TreeFounders")
+
+  @@index([treeId])
+  @@map("unions")
+}
+
+model Child {
+  unionId  String    @map("union_id")
+  union    Union     @relation(fields: [unionId], references: [id], onDelete: Cascade)
+  personId String    @map("person_id")
+  person   Person    @relation(fields: [personId], references: [id], onDelete: Cascade)
+  kind     ChildKind @default(biological)
+
+  @@id([unionId, personId])
+  @@index([personId])
+  @@map("children")
+}
+
+model Event {
+  id           String    @id @default(uuid(7))
+  treeId       String    @map("tree_id")
+  tree         Tree      @relation(fields: [treeId], references: [id], onDelete: Cascade)
+  title        String
+  description  String?
+  startsAt     DateTime  @map("starts_at")
+  place        String
+  mapUrl       String?   @map("map_url")
+  rsvpDeadline DateTime? @map("rsvp_deadline")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  rsvps        Rsvp[]
+
+  @@index([treeId])
+  @@map("events")
+}
+
+model Rsvp {
+  eventId          String     @map("event_id")
+  event            Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  personId         String     @map("person_id")
+  person           Person     @relation(fields: [personId], references: [id], onDelete: Cascade)
+  status           RsvpStatus
+  guests           Int        @default(0)
+  notes            String?
+  answeredByUserId String     @map("answered_by_user_id")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  @@id([eventId, personId])
+  @@map("rsvps")
+}
+
+model Purchase {
+  id                String         @id @default(uuid(7))
+  userId            String         @map("user_id")
+  user              User           @relation(fields: [userId], references: [id])
+  paypalOrderId     String         @unique @map("paypal_order_id")
+  amount            Decimal        @db.Decimal(10, 2)
+  currency          String         @db.Char(3)
+  status            PurchaseStatus @default(created)
+  treeCreditGranted Boolean        @default(false) @map("tree_credit_granted")
+  createdAt         DateTime       @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("purchases")
+}
